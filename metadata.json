@@ -1,0 +1,6 @@
+{
+  "name": "Krushi Sahayak",
+  "description": "Smart farmer assistance Android app for Indian farmers featuring AI crop disease detection, government schemes, seasonal farming guides, crop library, and live weather alerts in 8 Indian languages.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

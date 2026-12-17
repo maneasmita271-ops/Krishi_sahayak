@@ -1,0 +1,235 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    function isValidLanguageCode(code) {
+      return code in ['en', 'mr', 'hi', 'gu', 'pa', 'kn', 'te', 'ta'];
+    }
+    function isValidStringList(listVal, maxItems, maxItemLen) {
+      return listVal is list &&
+             listVal.size() <= maxItems &&
+             (listVal.size() == 0 || (listVal[0] is string && listVal[0].size() <= maxItemLen));
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidFarmerProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100 &&
+             data.state is string && data.state.size() >= 1 && data.state.size() <= 60 &&
+             data.district is string && data.district.size() >= 1 && data.district.size() <= 60 &&
+             data.preferredLanguage is string && isValidLanguageCode(data.preferredLanguage) &&
+             (!('mobileNumber' in data) || (data.mobileNumber is string && data.mobileNumber.size() <= 20)) &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+             (!('taluka' in data) || (data.taluka is string && data.taluka.size() <= 60)) &&
+             (!('village' in data) || (data.village is string && data.village.size() <= 60)) &&
+             (!('primaryCrops' in data) || isValidStringList(data.primaryCrops, 15, 40)) &&
+             (!('landSize' in data) || (data.landSize is string && data.landSize.size() <= 40)) &&
+             (!('farmerCategory' in data) || (data.farmerCategory is string && data.farmerCategory.size() <= 40)) &&
+             (!('darkMode' in data) || data.darkMode is bool) &&
+             (!('alertsEnabled' in data) || data.alertsEnabled is bool);
+    }
+
+    function isValidDiseaseReport(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.cropName is string && data.cropName.size() >= 1 && data.cropName.size() <= 60 &&
+             data.diseaseName is string && data.diseaseName.size() >= 1 && data.diseaseName.size() <= 150 &&
+             data.description is string && data.description.size() >= 1 && data.description.size() <= 2000 &&
+             isValidStringList(data.symptoms, 15, 300) &&
+             isValidStringList(data.causes, 15, 300) &&
+             data.severity is string && data.severity in ['LOW', 'MEDIUM', 'HIGH', 'UNKNOWN'] &&
+             data.confidencePercent is int && data.confidencePercent >= 0 && data.confidencePercent <= 100 &&
+             isValidStringList(data.organicTreatments, 15, 400) &&
+             isValidStringList(data.preventiveMeasures, 15, 400) &&
+             isValidStringList(data.nextSteps, 15, 400) &&
+             data.uncertain is bool &&
+             data.languageCode is string && isValidLanguageCode(data.languageCode) &&
+             (!('localImagePath' in data) || (data.localImagePath is string && data.localImagePath.size() <= 500));
+    }
+
+    function isValidSavedScheme(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.schemeId is string && data.schemeId.size() >= 1 && data.schemeId.size() <= 80 &&
+             data.schemeName is string && data.schemeName.size() >= 1 && data.schemeName.size() <= 200 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+             data.state is string && data.state.size() >= 1 && data.state.size() <= 60 &&
+             data.department is string && data.department.size() >= 1 && data.department.size() <= 150;
+    }
+
+    function isValidSavedGuide(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.guideId is string && data.guideId.size() >= 1 && data.guideId.size() <= 80 &&
+             data.guideType is string && data.guideType in ['SEASONAL', 'CROP'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 150;
+    }
+
+    function isValidGovernmentSchemeCatalog(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 200 &&
+             data.department is string && data.department.size() >= 1 && data.department.size() <= 200 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 100 &&
+             data.state is string && data.state.size() >= 1 && data.state.size() <= 80 &&
+             data.description is string && data.description.size() >= 1 && data.description.size() <= 2000 &&
+             data.officialPortal is string && data.officialPortal.size() >= 1 && data.officialPortal.size() <= 300 &&
+             data.lastUpdated is string && data.lastUpdated.size() >= 1 && data.lastUpdated.size() <= 40 &&
+             data.source is string && data.source.size() >= 1 && data.source.size() <= 200;
+    }
+
+    function isValidCropCatalog(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+             data.season is string && data.season.size() >= 1 && data.season.size() <= 80 &&
+             data.introduction is string && data.introduction.size() >= 1 && data.introduction.size() <= 2000;
+    }
+
+    function isValidSeasonalCatalog(data) {
+      return data.season is string && data.season.size() >= 1 && data.season.size() <= 60 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 150 &&
+             data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 2000;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'fullName', 'state', 'district', 'preferredLanguage', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'fullName', 'mobileNumber', 'email', 'state', 'district',
+                         'taluka', 'village', 'preferredLanguage', 'primaryCrops', 'landSize',
+                         'farmerCategory', 'darkMode', 'alertsEnabled', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidFarmerProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidFarmerProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'fullName', 'mobileNumber', 'email', 'state', 'district',
+                         'taluka', 'village', 'preferredLanguage', 'primaryCrops', 'landSize',
+                         'farmerCategory', 'darkMode', 'alertsEnabled', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /disease_reports/{reportId} {
+        allow get: if isOwner(userId) && isValidId(reportId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(reportId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'cropName', 'diseaseName', 'description', 'symptoms', 'causes',
+                           'severity', 'confidencePercent', 'organicTreatments', 'preventiveMeasures',
+                           'nextSteps', 'uncertain', 'languageCode', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'cropName', 'diseaseName', 'description', 'symptoms', 'causes',
+                           'severity', 'confidencePercent', 'organicTreatments', 'preventiveMeasures',
+                           'nextSteps', 'uncertain', 'languageCode', 'localImagePath', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidDiseaseReport(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(reportId) &&
+                         isValidDiseaseReport(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'cropName', 'diseaseName', 'description', 'symptoms', 'causes',
+                           'severity', 'confidencePercent', 'organicTreatments', 'preventiveMeasures',
+                           'nextSteps', 'uncertain', 'languageCode', 'localImagePath', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(reportId);
+      }
+
+      match /saved_schemes/{schemeId} {
+        allow get: if isOwner(userId) && isValidId(schemeId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(schemeId) &&
+                         incoming().keys().hasAll(['userId', 'schemeId', 'schemeName', 'category', 'state', 'department', 'savedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'schemeId', 'schemeName', 'category', 'state', 'department', 'savedAt']) &&
+                         incoming().savedAt is timestamp && incoming().savedAt <= request.time &&
+                         isValidSavedScheme(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(schemeId);
+      }
+
+      match /saved_guides/{guideId} {
+        allow get: if isOwner(userId) && isValidId(guideId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(guideId) &&
+                         incoming().keys().hasAll(['userId', 'guideId', 'guideType', 'title', 'savedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'guideId', 'guideType', 'title', 'savedAt']) &&
+                         incoming().savedAt is timestamp && incoming().savedAt <= request.time &&
+                         isValidSavedGuide(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(guideId);
+      }
+    }
+
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+
+    match /government_schemes/{schemeId} {
+      allow get: if isSignedIn() && isValidId(schemeId);
+      allow list: if isSignedIn();
+      allow create, update: if isAdmin() && isValidId(schemeId) && isValidGovernmentSchemeCatalog(incoming());
+      allow delete: if isAdmin() && isValidId(schemeId);
+    }
+
+    match /crops/{cropId} {
+      allow get: if isSignedIn() && isValidId(cropId);
+      allow list: if isSignedIn();
+      allow create, update: if isAdmin() && isValidId(cropId) && isValidCropCatalog(incoming());
+      allow delete: if isAdmin() && isValidId(cropId);
+    }
+
+    match /seasonal_guides/{guideId} {
+      allow get: if isSignedIn() && isValidId(guideId);
+      allow list: if isSignedIn();
+      allow create, update: if isAdmin() && isValidId(guideId) && isValidSeasonalCatalog(incoming());
+      allow delete: if isAdmin() && isValidId(guideId);
+    }
+  }
+}

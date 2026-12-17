@@ -1,0 +1,176 @@
+{
+  "entities": {
+    "FarmerProfile": {
+      "title": "Farmer Profile",
+      "description": "Authenticated farmer profile and regional agricultural preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the farmer" },
+        "fullName": { "type": "string", "description": "Farmer full name" },
+        "mobileNumber": { "type": "string", "description": "10-digit mobile number" },
+        "email": { "type": "string", "description": "Google account email" },
+        "state": { "type": "string", "description": "Indian state or union territory" },
+        "district": { "type": "string", "description": "District name" },
+        "taluka": { "type": "string", "description": "Taluka or block name" },
+        "village": { "type": "string", "description": "Village name" },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["en", "mr", "hi", "gu", "pa", "kn", "te", "ta"],
+          "description": "ISO language code"
+        },
+        "primaryCrops": { "type": "array", "description": "Primary cultivated crops" },
+        "landSize": { "type": "string", "description": "Approximate land holding size" },
+        "farmerCategory": { "type": "string", "description": "Marginal, Small, Medium, or Large farmer" },
+        "darkMode": { "type": "boolean", "description": "Optional dark theme toggle" },
+        "alertsEnabled": { "type": "boolean", "description": "Weather and farm alert preference" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "fullName", "state", "district", "preferredLanguage", "createdAt", "updatedAt"]
+    },
+    "DiseaseReport": {
+      "title": "Crop Disease Report",
+      "description": "Saved Gemini Vision crop disease analysis report.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase UID" },
+        "cropName": { "type": "string", "description": "Selected crop name" },
+        "diseaseName": { "type": "string", "description": "Identified condition or uncertainty notice" },
+        "description": { "type": "string", "description": "Simple farmer-friendly explanation" },
+        "symptoms": { "type": "array", "description": "Observed visual symptoms" },
+        "causes": { "type": "array", "description": "Likely causes" },
+        "severity": {
+          "type": "string",
+          "enum": ["LOW", "MEDIUM", "HIGH", "UNKNOWN"],
+          "description": "Disease severity classification"
+        },
+        "confidencePercent": { "type": "integer", "description": "Model confidence percentage 0-100" },
+        "organicTreatments": { "type": "array", "description": "Safe organic and cultural practices" },
+        "preventiveMeasures": { "type": "array", "description": "Preventive farming measures" },
+        "nextSteps": { "type": "array", "description": "Recommended next steps including KVK consultation" },
+        "uncertain": { "type": "boolean", "description": "Whether image was unclear or diagnosis uncertain" },
+        "languageCode": { "type": "string", "description": "Language used for report generation" },
+        "localImagePath": { "type": "string", "description": "Optional on-device cached thumbnail path" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": [
+        "userId", "cropName", "diseaseName", "description", "symptoms", "causes",
+        "severity", "confidencePercent", "organicTreatments", "preventiveMeasures",
+        "nextSteps", "uncertain", "languageCode", "createdAt", "updatedAt"
+      ]
+    },
+    "SavedScheme": {
+      "title": "Saved Government Scheme",
+      "description": "User bookmarked government agricultural scheme.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase UID" },
+        "schemeId": { "type": "string", "description": "Reference scheme identifier" },
+        "schemeName": { "type": "string", "description": "Official scheme name" },
+        "category": { "type": "string", "description": "Scheme category" },
+        "state": { "type": "string", "description": "Applicable state or All India" },
+        "department": { "type": "string", "description": "Issuing ministry or department" },
+        "savedAt": { "type": "string", "format": "date-time", "description": "Server timestamp when saved" }
+      },
+      "required": ["userId", "schemeId", "schemeName", "category", "state", "department", "savedAt"]
+    },
+    "SavedGuide": {
+      "title": "Saved Farming Guide",
+      "description": "User bookmarked seasonal or crop cultivation guide.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase UID" },
+        "guideId": { "type": "string", "description": "Guide identifier" },
+        "guideType": { "type": "string", "enum": ["SEASONAL", "CROP"], "description": "Type of guide" },
+        "title": { "type": "string", "description": "Guide title" },
+        "savedAt": { "type": "string", "format": "date-time", "description": "Server timestamp when saved" }
+      },
+      "required": ["userId", "guideId", "guideType", "title", "savedAt"]
+    },
+    "GovernmentSchemeCatalog": {
+      "title": "Government Scheme Catalog",
+      "description": "Admin-managed official government schemes and subsidies.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "department": { "type": "string" },
+        "category": { "type": "string" },
+        "state": { "type": "string" },
+        "description": { "type": "string" },
+        "benefits": { "type": "string" },
+        "officialPortal": { "type": "string" },
+        "lastUpdated": { "type": "string" },
+        "source": { "type": "string" }
+      },
+      "required": ["name", "department", "category", "state", "description", "officialPortal", "lastUpdated", "source"]
+    },
+    "CropCatalog": {
+      "title": "Crop Catalog",
+      "description": "Admin-managed crop cultivation reference.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "season": { "type": "string" },
+        "introduction": { "type": "string" }
+      },
+      "required": ["name", "category", "season", "introduction"]
+    },
+    "SeasonalGuideCatalog": {
+      "title": "Seasonal Guide Catalog",
+      "description": "Admin-managed seasonal farming guidance.",
+      "type": "object",
+      "properties": {
+        "season": { "type": "string" },
+        "title": { "type": "string" },
+        "summary": { "type": "string" }
+      },
+      "required": ["season", "title", "summary"]
+    },
+    "AdminRecord": {
+      "title": "Admin Record",
+      "description": "Trusted administrator lookup document.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "role": { "type": "string" }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/FarmerProfile" },
+      "description": "Farmer profile document owned exclusively by userId."
+    },
+    "/users/{userId}/disease_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/DiseaseReport" },
+      "description": "Crop disease reports saved by the authenticated farmer."
+    },
+    "/users/{userId}/saved_schemes/{schemeId}": {
+      "schema": { "$ref": "#/entities/SavedScheme" },
+      "description": "Bookmarked government schemes for offline and quick access."
+    },
+    "/users/{userId}/saved_guides/{guideId}": {
+      "schema": { "$ref": "#/entities/SavedGuide" },
+      "description": "Bookmarked seasonal and crop guides."
+    },
+    "/government_schemes/{schemeId}": {
+      "schema": { "$ref": "#/entities/GovernmentSchemeCatalog" },
+      "description": "Official government schemes catalog readable by signed-in farmers and writable by admins."
+    },
+    "/crops/{cropId}": {
+      "schema": { "$ref": "#/entities/CropCatalog" },
+      "description": "Official crop information catalog readable by signed-in farmers and writable by admins."
+    },
+    "/seasonal_guides/{guideId}": {
+      "schema": { "$ref": "#/entities/SeasonalGuideCatalog" },
+      "description": "Official seasonal farming guidance readable by signed-in farmers and writable by admins."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted administrator registry."
+    }
+  }
+}
