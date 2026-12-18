@@ -27,7 +27,18 @@ data class GovernmentScheme(
     val officialPortal: String,
     val helpline: String,
     val lastUpdated: String,
-    val source: String
+    val source: String,
+    val nameMr: String? = null,
+    val departmentMr: String? = null,
+    val descriptionMr: String? = null,
+    val benefitsMr: String? = null,
+    val eligibilityCriteriaMr: List<String>? = null,
+    val requiredDocumentsMr: List<String>? = null,
+    val applicationProcessMr: List<String>? = null,
+    val deadlineMr: String? = null,
+    val helplineMr: String? = null,
+    val sourceMr: String? = null,
+    val translationMissing: Boolean = false
 )
 
 data class SeasonalGuide(

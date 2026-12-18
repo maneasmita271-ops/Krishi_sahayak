@@ -49,7 +49,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.core.localization.AppLanguage
 import com.example.core.localization.LocalAppStrings
+import com.example.core.localization.LocationLocalization
 import com.example.data.model.CropInfo
 import com.example.data.model.SeasonalGuide
 import com.example.ui.components.InfoBulletSection
@@ -58,6 +60,7 @@ import com.example.ui.components.KrushiTopBar
 
 @Composable
 fun FarmingGuideScreen(
+    selectedLanguage: AppLanguage,
     farmerState: String,
     farmerDistrict: String,
     initialTab: Int,
@@ -70,7 +73,7 @@ fun FarmingGuideScreen(
     val strings = LocalAppStrings.current
     var selectedTab by remember(initialTab) { mutableStateOf(initialTab) } // 0 = Seasonal, 1 = Crops
     var cropSearch by remember { mutableStateOf("") }
-    var selectedCategory by remember { mutableStateOf("All") }
+    var selectedCategory by remember(selectedLanguage) { mutableStateOf("All") }
 
     val cropCategories = remember(crops) {
         listOf("All") + crops.map { it.category }.distinct()
@@ -104,7 +107,7 @@ fun FarmingGuideScreen(
                     color = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    text = "$farmerDistrict, $farmerState",
+                    text = "${LocationLocalization.districtLabel(farmerDistrict, selectedLanguage)}, ${LocationLocalization.stateLabel(farmerState, selectedLanguage)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -136,7 +139,7 @@ fun FarmingGuideScreen(
                 val weatherGuides = seasonalGuides.filter { it.type == "WEATHER" }
 
                 item {
-                    KrushiSectionHeader(title = "Kharif, Rabi & Zaid Seasons")
+                    KrushiSectionHeader(title = strings.threeSeasonsHeading)
                 }
                 items(seasons, key = { it.id }) { guide ->
                     SeasonalGuideCard(
@@ -176,7 +179,22 @@ fun FarmingGuideScreen(
                             FilterChip(
                                 selected = selectedCategory == category,
                                 onClick = { selectedCategory = category },
-                                label = { Text(category) }
+                                label = { Text(LocationLocalization.cropCategoryLabel(category, selectedLanguage)) }
+                            )
+                        }
+                    }
+                }
+                if (filteredCrops.isEmpty()) {
+                    item {
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            shape = MaterialTheme.shapes.medium,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = strings.noCropsFound,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(16.dp)
                             )
                         }
                     }
@@ -213,7 +231,7 @@ fun FarmingGuideScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
-                                    text = "${crop.category} • ${crop.season} • ${crop.expectedDuration}",
+                                    text = "${LocationLocalization.cropCategoryLabel(crop.category, selectedLanguage)} • ${crop.season} • ${crop.expectedDuration}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -352,7 +370,7 @@ fun SeasonalGuideDetailScreen(
                                 }
                             }
                             Text(
-                                text = "Regions: ${guide.relevantRegions}",
+                                text = "${strings.regionsPrefix} ${guide.relevantRegions}",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.secondary
                             )
@@ -468,7 +486,7 @@ fun CropDetailScreen(
                     }
                 }
 
-                item { GuideInfoBlock("Suitable Climate", crop.suitableClimate, Icons.Filled.WbSunny) }
+                item { GuideInfoBlock(strings.suitableClimateTitle, crop.suitableClimate, Icons.Filled.WbSunny) }
                 item { GuideInfoBlock(strings.soilRequirementsTitle, crop.soilRequirements, Icons.Filled.Eco) }
                 item { GuideInfoBlock(strings.sowingPeriodTitle, crop.sowingPeriod, Icons.Filled.CalendarMonth) }
                 item { GuideInfoBlock(strings.seedSelectionTitle, crop.seedSelection, Icons.Filled.Eco) }

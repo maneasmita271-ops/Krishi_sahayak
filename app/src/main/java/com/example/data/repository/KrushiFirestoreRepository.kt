@@ -394,7 +394,17 @@ class KrushiFirestoreRepository(
                     officialPortal = data["officialPortal"] as? String ?: "https://www.myscheme.gov.in/",
                     helpline = data["helpline"] as? String ?: "1800-180-1551",
                     lastUpdated = data["lastUpdated"] as? String ?: "2026-01",
-                    source = data["source"] as? String ?: "Official Govt Portal"
+                    source = data["source"] as? String ?: "Official Govt Portal",
+                    nameMr = data["name_mr"] as? String,
+                    departmentMr = data["department_mr"] as? String,
+                    descriptionMr = data["description_mr"] as? String,
+                    benefitsMr = data["benefits_mr"] as? String,
+                    eligibilityCriteriaMr = (data["eligibilityCriteria_mr"] as? List<*>)?.mapNotNull { it as? String },
+                    requiredDocumentsMr = (data["requiredDocuments_mr"] as? List<*>)?.mapNotNull { it as? String },
+                    applicationProcessMr = (data["applicationProcess_mr"] as? List<*>)?.mapNotNull { it as? String },
+                    deadlineMr = data["deadline_mr"] as? String,
+                    helplineMr = data["helpline_mr"] as? String,
+                    sourceMr = data["source_mr"] as? String
                 )
             }
             val merged = LinkedHashMap<String, GovernmentScheme>()

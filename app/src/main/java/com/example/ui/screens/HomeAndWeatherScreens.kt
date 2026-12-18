@@ -66,10 +66,12 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.example.core.localization.AppLanguage
 import com.example.core.localization.LocalAppStrings
+import com.example.core.localization.LocationLocalization
 import com.example.data.model.AgriAlert
 import com.example.data.model.AlertSeverity
 import com.example.data.model.DiseaseReport
 import com.example.data.model.FarmerProfile
+import com.example.data.model.GovernmentScheme
 import com.example.data.model.IndiaLocations
 import com.example.data.model.SavedScheme
 import com.example.data.model.WeatherSummary
@@ -86,6 +88,7 @@ fun HomeDashboardScreen(
     profile: FarmerProfile,
     language: AppLanguage,
     weatherState: DataUiState<WeatherSummary>,
+    schemes: List<GovernmentScheme>,
     savedSchemes: List<SavedScheme>,
     recentReports: List<DiseaseReport>,
     onOpenWeather: () -> Unit,
@@ -100,8 +103,8 @@ fun HomeDashboardScreen(
     val strings = LocalAppStrings.current
     val locationDisplay = listOfNotNull(
         profile.village.takeIf { it.isNotBlank() },
-        profile.district.takeIf { it.isNotBlank() },
-        profile.state.takeIf { it.isNotBlank() }
+        profile.district.takeIf { it.isNotBlank() }?.let { LocationLocalization.districtLabel(it, language) },
+        profile.state.takeIf { it.isNotBlank() }?.let { LocationLocalization.stateLabel(it, language) }
     ).joinToString(", ")
 
     Box(
@@ -159,7 +162,9 @@ fun HomeDashboardScreen(
                             }
                             if (profile.primaryCrops.isNotEmpty()) {
                                 Text(
-                                    text = profile.primaryCrops.take(4).joinToString(" • "),
+                                    text = profile.primaryCrops.take(4).joinToString(" • ") {
+                                        LocationLocalization.cropLabel(it, language)
+                                    },
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.tertiary
                                 )
@@ -266,6 +271,10 @@ fun HomeDashboardScreen(
                         EmptyHintCard(text = strings.noSavedSchemesYet)
                     } else {
                         savedSchemes.take(3).forEach { saved ->
+                            val matched = schemes.firstOrNull { it.id == saved.schemeId }
+                            val displayName = matched?.name ?: saved.schemeName
+                            val displayState = LocationLocalization.stateLabel(matched?.state ?: saved.state, language)
+                            val displayCategory = matched?.let { LocationLocalization.schemeCategoryLabel(it.category, strings) } ?: saved.category
                             Card(
                                 shape = MaterialTheme.shapes.medium,
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -280,13 +289,13 @@ fun HomeDashboardScreen(
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = saved.schemeName,
+                                            text = displayName,
                                             style = MaterialTheme.typography.titleMedium,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
-                                            text = "${saved.state} • ${saved.category}",
+                                            text = "$displayState • $displayCategory",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -329,7 +338,7 @@ fun HomeDashboardScreen(
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = "${report.cropName}: ${report.diseaseName}",
+                                            text = "${LocationLocalization.cropLabel(report.cropName, language)}: ${report.diseaseName}",
                                             style = MaterialTheme.typography.titleMedium,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
@@ -445,7 +454,7 @@ private fun WeatherSummaryHomeCard(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         WeatherStatChip(Icons.Filled.WaterDrop, "${w.humidityPercent}%", strings.humidityLabel)
-                        WeatherStatChip(Icons.Filled.Air, "${w.windSpeedKmh.toInt()} km/h", strings.windSpeedLabel)
+                        WeatherStatChip(Icons.Filled.Air, "${w.windSpeedKmh.toInt()} ${strings.windUnitKmh}", strings.windSpeedLabel)
                         WeatherStatChip(Icons.Filled.Umbrella, "${w.rainProbabilityPercent}%", strings.rainForecastLabel)
                     }
                 }
@@ -542,6 +551,7 @@ private fun EmptyHintCard(text: String) {
 
 @Composable
 fun WeatherAlertsScreen(
+    language: AppLanguage,
     state: String,
     district: String,
     weatherState: DataUiState<WeatherSummary>,
@@ -707,7 +717,7 @@ fun WeatherAlertsScreen(
                                     ) {
                                         WeatherMetricCol(strings.minMaxLabel, "${w.minTempC.toInt()}° / ${w.maxTempC.toInt()}°")
                                         WeatherMetricCol(strings.humidityLabel, "${w.humidityPercent}%")
-                                        WeatherMetricCol(strings.windSpeedLabel, "${w.windSpeedKmh.toInt()} km/h")
+                                        WeatherMetricCol(strings.windSpeedLabel, "${w.windSpeedKmh.toInt()} ${strings.windUnitKmh}")
                                         WeatherMetricCol(strings.rainForecastLabel, "${w.rainProbabilityPercent}%")
                                     }
 
@@ -815,7 +825,7 @@ fun WeatherAlertsScreen(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(day.dayLabel, style = MaterialTheme.typography.titleSmall)
                                         Text(
-                                            "${day.conditionLabel} • Rain ${day.rainProbabilityPercent}% (${day.rainMm} mm)",
+                                            "${day.conditionLabel} • ${strings.weatherRainWord} ${day.rainProbabilityPercent}% (${day.rainMm} ${strings.rainUnitMm})",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -861,14 +871,16 @@ fun WeatherAlertsScreen(
                             pickedState = it
                             pickedDistrict = (IndiaLocations.stateDistricts[it] ?: listOf("Central District")).first()
                         },
-                        testTag = "weather_state_dropdown"
+                        testTag = "weather_state_dropdown",
+                        labelMapper = { LocationLocalization.stateLabel(it, language) }
                     )
                     KrushiDropdownField(
                         label = strings.districtLabel,
                         selectedValue = pickedDistrict,
                         options = districts,
                         onSelected = { pickedDistrict = it },
-                        testTag = "weather_district_dropdown"
+                        testTag = "weather_district_dropdown",
+                        labelMapper = { LocationLocalization.districtLabel(it, language) }
                     )
                 }
             },

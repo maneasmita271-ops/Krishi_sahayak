@@ -76,6 +76,7 @@ val KrushiShapes = Shapes(
 @Composable
 fun KrushiSahayakTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    useDevanagari: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = if (darkTheme) KrushiDarkColorScheme else KrushiLightColorScheme
@@ -91,7 +92,7 @@ fun KrushiSahayakTheme(
 
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = KrushiTypography,
+        typography = if (useDevanagari) KrushiDevanagariTypography else KrushiTypography,
         shapes = KrushiShapes,
         content = content
     )

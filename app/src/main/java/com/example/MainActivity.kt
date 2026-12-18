@@ -77,6 +77,7 @@ import androidx.navigation.navArgument
 import com.example.ai.CropDoctorAiRepository
 import com.example.core.localization.AppLanguage
 import com.example.core.localization.LocalAppStrings
+import com.example.core.localization.WeatherLocalizer
 import com.example.core.localization.stringsFor
 import com.example.core.network.NetworkMonitor
 import com.example.data.local.PreferencesManager
@@ -84,7 +85,10 @@ import com.example.data.model.DiseaseReport
 import com.example.data.remote.attemptAutoSignIn
 import com.example.data.remote.configureAppCheck
 import com.example.data.remote.signOutUser
+import com.example.data.repository.CropsLibraryDataMarathi
 import com.example.data.repository.KrushiFirestoreRepository
+import com.example.data.repository.SchemesCatalogDataMarathi
+import com.example.data.repository.SeasonalGuidesDataMarathi
 import com.example.data.repository.WeatherRepository
 import com.example.ui.components.OfflineStatusBanner
 import com.example.ui.screens.AuthScreen
@@ -198,7 +202,10 @@ private fun KrushiSahayakRoot() {
     val localizedStrings = remember(selectedLanguage) { stringsFor(selectedLanguage) }
 
     CompositionLocalProvider(LocalAppStrings provides localizedStrings) {
-        KrushiSahayakTheme(darkTheme = darkMode) {
+        KrushiSahayakTheme(
+            darkTheme = darkMode,
+            useDevanagari = selectedLanguage.isDevanagari
+        ) {
             when {
                 !languageSelectedOnce || showLanguageSelectorOverride -> {
                     LanguageSelectionScreen(
@@ -325,6 +332,39 @@ private fun AuthenticatedKrushiShell(
     val analysisState by cropDoctorViewModel.analysisState.collectAsStateWithLifecycle()
     val statusBanner by cropDoctorViewModel.statusBanner.collectAsStateWithLifecycle()
     val pendingQueue by cropDoctorViewModel.pendingOfflineQueue.collectAsStateWithLifecycle()
+
+    LaunchedEffect(selectedLanguage) {
+        mainViewModel.activeLanguage = selectedLanguage
+        cropDoctorViewModel.activeLanguage = selectedLanguage
+    }
+
+    val localizedSchemes = remember(selectedLanguage, schemes) {
+        if (selectedLanguage == AppLanguage.MARATHI) {
+            schemes.map { SchemesCatalogDataMarathi.localize(it) }
+        } else {
+            schemes
+        }
+    }
+    val localizedSeasonalGuides = remember(selectedLanguage) {
+        if (selectedLanguage == AppLanguage.MARATHI) {
+            mainViewModel.seasonalGuides.map { SeasonalGuidesDataMarathi.localize(it) }
+        } else {
+            mainViewModel.seasonalGuides
+        }
+    }
+    val localizedCrops = remember(selectedLanguage) {
+        if (selectedLanguage == AppLanguage.MARATHI) {
+            mainViewModel.cropsLibrary.map { CropsLibraryDataMarathi.localize(it) }
+        } else {
+            mainViewModel.cropsLibrary
+        }
+    }
+    val localizedWeatherState = remember(selectedLanguage, weatherState) {
+        when (val ws = weatherState) {
+            is DataUiState.Success -> DataUiState.Success(WeatherLocalizer.localize(ws.data, selectedLanguage))
+            else -> ws
+        }
+    }
 
     val effectiveReports = remember(remoteReports, offlineReports) {
         if (remoteReports.isNotEmpty()) remoteReports else offlineReports
@@ -557,7 +597,8 @@ private fun AuthenticatedKrushiShell(
                                         HomeDashboardScreen(
                                             profile = profile,
                                             language = selectedLanguage,
-                                            weatherState = weatherState,
+                                            weatherState = localizedWeatherState,
+                                            schemes = localizedSchemes,
                                             savedSchemes = savedSchemes,
                                             recentReports = effectiveReports,
                                             onOpenWeather = { navController.navigate(Routes.WEATHER) },
@@ -635,11 +676,13 @@ private fun AuthenticatedKrushiShell(
 
                                     composable(Routes.SCHEMES) {
                                         SchemesScreen(
+                                            selectedLanguage = selectedLanguage,
                                             farmerState = profile.state,
-                                            schemes = schemes,
+                                            schemes = localizedSchemes,
                                             savedSchemeIds = savedSchemeIds,
                                             onToggleSaveScheme = { scheme, currentlySaved ->
-                                                mainViewModel.toggleSchemeBookmark(scheme, currentlySaved)
+                                                val canonical = schemes.firstOrNull { it.id == scheme.id } ?: scheme
+                                                mainViewModel.toggleSchemeBookmark(canonical, currentlySaved)
                                             },
                                             onOpenSchemeDetail = { scheme ->
                                                 navController.navigate(Routes.schemeDetail(scheme.id))
@@ -658,11 +701,12 @@ private fun AuthenticatedKrushiShell(
                                     ) { backStackEntry ->
                                         val tab = backStackEntry.arguments?.getInt("initialTab") ?: 0
                                         FarmingGuideScreen(
+                                            selectedLanguage = selectedLanguage,
                                             farmerState = profile.state,
                                             farmerDistrict = profile.district,
                                             initialTab = tab,
-                                            seasonalGuides = mainViewModel.seasonalGuides,
-                                            crops = mainViewModel.cropsLibrary,
+                                            seasonalGuides = localizedSeasonalGuides,
+                                            crops = localizedCrops,
                                             savedGuideIds = savedGuideIds,
                                             onOpenSeasonalGuide = { guide ->
                                                 navController.navigate(Routes.seasonalDetail(guide.id))
@@ -693,9 +737,10 @@ private fun AuthenticatedKrushiShell(
 
                                     composable(Routes.WEATHER) {
                                         WeatherAlertsScreen(
+                                            language = selectedLanguage,
                                             state = profile.state,
                                             district = profile.district,
-                                            weatherState = weatherState,
+                                            weatherState = localizedWeatherState,
                                             onBack = { navController.popBackStack() },
                                             onRefreshLocationWeather = { st, dist, lat, lon ->
                                                 mainViewModel.fetchWeather(st, dist, lat, lon)
@@ -708,12 +753,13 @@ private fun AuthenticatedKrushiShell(
                                         arguments = listOf(navArgument("schemeId") { type = NavType.StringType })
                                     ) { backStackEntry ->
                                         val schemeId = backStackEntry.arguments?.getString("schemeId").orEmpty()
-                                        val scheme = schemes.firstOrNull { it.id == schemeId } ?: schemes.first()
+                                        val scheme = localizedSchemes.firstOrNull { it.id == schemeId } ?: localizedSchemes.first()
+                                        val canonicalScheme = schemes.firstOrNull { it.id == schemeId } ?: schemes.first()
                                         val isSaved = scheme.id in savedSchemeIds
                                         SchemeDetailScreen(
                                             scheme = scheme,
                                             isSaved = isSaved,
-                                            onToggleSave = { mainViewModel.toggleSchemeBookmark(scheme, isSaved) },
+                                            onToggleSave = { mainViewModel.toggleSchemeBookmark(canonicalScheme, isSaved) },
                                             onBack = { navController.popBackStack() }
                                         )
                                     }
@@ -723,7 +769,9 @@ private fun AuthenticatedKrushiShell(
                                         arguments = listOf(navArgument("guideId") { type = NavType.StringType })
                                     ) { backStackEntry ->
                                         val guideId = backStackEntry.arguments?.getString("guideId").orEmpty()
-                                        val guide = mainViewModel.seasonalGuides.firstOrNull { it.id == guideId }
+                                        val guide = localizedSeasonalGuides.firstOrNull { it.id == guideId }
+                                            ?: localizedSeasonalGuides.first()
+                                        val canonicalGuide = mainViewModel.seasonalGuides.firstOrNull { it.id == guideId }
                                             ?: mainViewModel.seasonalGuides.first()
                                         val isSaved = guide.id in savedGuideIds
                                         SeasonalGuideDetailScreen(
@@ -731,18 +779,18 @@ private fun AuthenticatedKrushiShell(
                                             isSaved = isSaved,
                                             onToggleSave = {
                                                 mainViewModel.toggleGuideBookmark(
-                                                    guideId = guide.id,
+                                                    guideId = canonicalGuide.id,
                                                     guideType = "SEASONAL",
-                                                    title = guide.title,
+                                                    title = canonicalGuide.title,
                                                     currentlySaved = isSaved
                                                 )
                                             },
                                             onViewed = {
                                                 mainViewModel.markGuideViewed(
-                                                    guideId = guide.id,
+                                                    guideId = canonicalGuide.id,
                                                     guideType = "SEASONAL",
-                                                    title = guide.title,
-                                                    summary = guide.subtitle
+                                                    title = canonicalGuide.title,
+                                                    summary = canonicalGuide.subtitle
                                                 )
                                             },
                                             onBack = { navController.popBackStack() }
@@ -754,7 +802,9 @@ private fun AuthenticatedKrushiShell(
                                         arguments = listOf(navArgument("cropId") { type = NavType.StringType })
                                     ) { backStackEntry ->
                                         val cropId = backStackEntry.arguments?.getString("cropId").orEmpty()
-                                        val crop = mainViewModel.cropsLibrary.firstOrNull { it.id == cropId }
+                                        val crop = localizedCrops.firstOrNull { it.id == cropId }
+                                            ?: localizedCrops.first()
+                                        val canonicalCrop = mainViewModel.cropsLibrary.firstOrNull { it.id == cropId }
                                             ?: mainViewModel.cropsLibrary.first()
                                         val isSaved = crop.id in savedGuideIds
                                         CropDetailScreen(
@@ -762,18 +812,18 @@ private fun AuthenticatedKrushiShell(
                                             isSaved = isSaved,
                                             onToggleSave = {
                                                 mainViewModel.toggleGuideBookmark(
-                                                    guideId = crop.id,
+                                                    guideId = canonicalCrop.id,
                                                     guideType = "CROP",
-                                                    title = crop.name,
+                                                    title = canonicalCrop.name,
                                                     currentlySaved = isSaved
                                                 )
                                             },
                                             onViewed = {
                                                 mainViewModel.markGuideViewed(
-                                                    guideId = crop.id,
+                                                    guideId = canonicalCrop.id,
                                                     guideType = "CROP",
-                                                    title = crop.name,
-                                                    summary = crop.introduction
+                                                    title = canonicalCrop.name,
+                                                    summary = canonicalCrop.introduction
                                                 )
                                             },
                                             onBack = { navController.popBackStack() }
@@ -784,6 +834,7 @@ private fun AuthenticatedKrushiShell(
                                         val report = selectedReportDetail ?: effectiveReports.firstOrNull()
                                         if (report != null) {
                                             SavedReportDetailScreen(
+                                                selectedLanguage = selectedLanguage,
                                                 report = report,
                                                 onBack = { navController.popBackStack() }
                                             )

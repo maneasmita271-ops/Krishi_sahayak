@@ -91,6 +91,7 @@ import com.example.R
 import com.example.ai.CropDoctorAiRepository
 import com.example.core.localization.AppLanguage
 import com.example.core.localization.LocalAppStrings
+import com.example.core.localization.LocationLocalization
 import com.example.data.local.PendingAnalysisEntity
 import com.example.data.model.DiseaseReport
 import com.example.data.model.IndiaLocations
@@ -139,7 +140,7 @@ fun CropDoctorScreen(
             cameraPermissionMessage = null
             showCameraX = true
         } else {
-            cameraPermissionMessage = "Camera permission denied. You can still upload a crop photo from Gallery."
+            cameraPermissionMessage = strings.cameraPermissionDenied
         }
     }
 
@@ -273,7 +274,7 @@ fun CropDoctorScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "${pending.cropName} (${pending.languageCode.uppercase()})",
+                                        text = "${LocationLocalization.cropLabel(pending.cropName, selectedLanguage)} (${AppLanguage.fromCode(pending.languageCode).nativeName})",
                                         style = MaterialTheme.typography.bodyMedium
                                     )
                                     Button(onClick = { onResumePending(pending) }) {
@@ -290,6 +291,7 @@ fun CropDoctorScreen(
                 is CropAnalysisUiState.Success -> {
                     item {
                         DiseaseAnalysisResultCard(
+                            selectedLanguage = selectedLanguage,
                             report = analysisState.report,
                             bitmap = analysisState.bitmap,
                             alreadySaved = analysisState.saved,
@@ -312,7 +314,7 @@ fun CropDoctorScreen(
                                     FilterChip(
                                         selected = crop == selectedCrop,
                                         onClick = { onSelectCrop(crop) },
-                                        label = { Text(crop) },
+                                        label = { Text(LocationLocalization.cropLabel(crop, selectedLanguage)) },
                                         modifier = Modifier.testTag("crop_chip_${crop.lowercase().replace(" ", "_")}")
                                     )
                                 }
@@ -435,7 +437,7 @@ fun CropDoctorScreen(
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
-                                    text = "You are offline. Photo saved to queue for ${analysisState.cropName} and ready to analyze once connected.",
+                                    text = "${strings.offlineQueuedPrefix} ${LocationLocalization.cropLabel(analysisState.cropName, selectedLanguage)}",
                                     style = MaterialTheme.typography.bodyMedium,
                                     modifier = Modifier.padding(14.dp)
                                 )
@@ -513,7 +515,7 @@ fun CropDoctorScreen(
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Text(
-                                    text = "${report.cropName} — ${report.diseaseName}",
+                                    text = "${LocationLocalization.cropLabel(report.cropName, selectedLanguage)} — ${report.diseaseName}",
                                     style = MaterialTheme.typography.titleMedium,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -532,7 +534,7 @@ fun CropDoctorScreen(
                                 IconButton(onClick = { onDeleteReport(report.id) }) {
                                     Icon(
                                         Icons.Filled.DeleteOutline,
-                                        contentDescription = "Delete report",
+                                        contentDescription = strings.deleteReportContentDesc,
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
@@ -547,6 +549,7 @@ fun CropDoctorScreen(
 
 @Composable
 fun DiseaseAnalysisResultCard(
+    selectedLanguage: AppLanguage,
     report: DiseaseReport,
     bitmap: Bitmap?,
     alreadySaved: Boolean,
@@ -612,7 +615,7 @@ fun DiseaseAnalysisResultCard(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = report.cropName,
+                            text = LocationLocalization.cropLabel(report.cropName, selectedLanguage),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -726,6 +729,7 @@ fun DiseaseAnalysisResultCard(
 
 @Composable
 fun SavedReportDetailScreen(
+    selectedLanguage: AppLanguage,
     report: DiseaseReport,
     onBack: () -> Unit
 ) {
@@ -744,6 +748,7 @@ fun SavedReportDetailScreen(
             ) {
                 item {
                     DiseaseAnalysisResultCard(
+                        selectedLanguage = selectedLanguage,
                         report = report,
                         bitmap = null,
                         alreadySaved = true,
@@ -790,7 +795,7 @@ fun CameraXCaptureScreen(
                     imageCapture
                 )
             } catch (e: Exception) {
-                cameraError = e.localizedMessage ?: "Camera initialization failed"
+                cameraError = e.localizedMessage ?: strings.cameraInitFailed
             }
         }, ContextCompat.getMainExecutor(context))
     }
@@ -847,7 +852,7 @@ fun CameraXCaptureScreen(
                             }
 
                             override fun onError(exception: ImageCaptureException) {
-                                cameraError = exception.localizedMessage ?: "Capture failed"
+                                cameraError = exception.localizedMessage ?: strings.cameraCaptureFailed
                             }
                         }
                     )

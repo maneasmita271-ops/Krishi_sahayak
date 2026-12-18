@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.core.localization.AppLanguage
+import com.example.core.localization.stringsFor
 import com.example.core.network.NetworkMonitor
 import com.example.data.local.CachedGuideEntity
 import com.example.data.local.CachedSchemeEntity
@@ -47,6 +48,9 @@ class MainViewModel(
     private val networkMonitor: NetworkMonitor
 ) : ViewModel() {
 
+    @Volatile
+    var activeLanguage: AppLanguage = AppLanguage.ENGLISH
+
     val isOnline: StateFlow<Boolean> = networkMonitor.isOnlineFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), networkMonitor.isCurrentlyOnline())
 
@@ -66,7 +70,7 @@ class MainViewModel(
                 if (fsErr == null && error is CancellationException) throw error
                 val root = fsErr ?: error
                 Log.w(TAG, "Error observing profile", root)
-                emit(DataUiState.Error(root.localizedMessage ?: "Failed to load profile"))
+                emit(DataUiState.Error(root.localizedMessage ?: stringsFor(activeLanguage).profileLoadError))
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), DataUiState.Loading)
 
@@ -168,7 +172,7 @@ class MainViewModel(
                 _weatherState.value = DataUiState.Success(summary)
             }.onFailure { err ->
                 _weatherState.value = DataUiState.Error(
-                    err.localizedMessage ?: "Unable to fetch live weather. Check internet connection."
+                    err.localizedMessage ?: stringsFor(activeLanguage).weatherErrorFallback
                 )
             }
         }
@@ -184,7 +188,7 @@ class MainViewModel(
                 fetchWeather(profile.state, profile.district)
                 onSuccess()
             }.onFailure { err ->
-                _actionMessage.value = err.localizedMessage ?: "Could not save profile"
+                _actionMessage.value = err.localizedMessage ?: stringsFor(activeLanguage).profileSaveError
             }
         }
     }
@@ -193,7 +197,7 @@ class MainViewModel(
         viewModelScope.launch {
             val res = firestoreRepo.toggleSaveScheme(scheme, currentlySaved)
             res.onFailure { err ->
-                _actionMessage.value = err.localizedMessage ?: "Failed to update saved scheme"
+                _actionMessage.value = err.localizedMessage ?: stringsFor(activeLanguage).schemeSaveError
             }
         }
     }
@@ -202,7 +206,7 @@ class MainViewModel(
         viewModelScope.launch {
             val res = firestoreRepo.toggleSaveGuide(guideId, guideType, title, currentlySaved)
             res.onFailure { err ->
-                _actionMessage.value = err.localizedMessage ?: "Failed to bookmark guide"
+                _actionMessage.value = err.localizedMessage ?: stringsFor(activeLanguage).guideSaveError
             }
         }
     }

@@ -61,7 +61,7 @@ class WeatherRepository {
             }
 
             val response = weatherApi.getForecast(latitude = lat, longitude = lon)
-            Result.success(mapResponseToSummary("$district, $state", response))
+            Result.success(mapResponseToSummary(state, district, "$district, $state", response))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -87,7 +87,12 @@ class WeatherRepository {
         }
     }
 
-    private fun mapResponseToSummary(label: String, response: OpenMeteoResponse): WeatherSummary {
+    private fun mapResponseToSummary(
+        state: String,
+        district: String,
+        label: String,
+        response: OpenMeteoResponse
+    ): WeatherSummary {
         val current = response.current
         val daily = response.daily
 
@@ -105,7 +110,8 @@ class WeatherRepository {
                     rainMm = daily?.precipitationSum?.getOrNull(i) ?: 0.0,
                     rainProbabilityPercent = daily?.precipitationProbabilityMax?.getOrNull(i) ?: 0,
                     maxWindKmh = daily?.windSpeed10mMax?.getOrNull(i) ?: 0.0,
-                    conditionLabel = wmoCodeLabel(code)
+                    conditionLabel = wmoCodeLabel(code),
+                    conditionCode = code
                 )
             )
         }
@@ -133,6 +139,8 @@ class WeatherRepository {
 
         return WeatherSummary(
             locationLabel = label,
+            state = state,
+            district = district,
             latitude = response.latitude,
             longitude = response.longitude,
             currentTempC = curTemp,

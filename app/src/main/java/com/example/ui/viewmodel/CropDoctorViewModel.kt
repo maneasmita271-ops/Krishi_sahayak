@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.ai.CropDoctorAiRepository
 import com.example.core.localization.AppLanguage
+import com.example.core.localization.stringsFor
 import com.example.core.network.NetworkMonitor
 import com.example.data.local.PendingAnalysisEntity
 import com.example.data.model.DiseaseReport
@@ -34,6 +35,9 @@ class CropDoctorViewModel(
     private val firestoreRepo: KrushiFirestoreRepository,
     private val networkMonitor: NetworkMonitor
 ) : ViewModel() {
+
+    @Volatile
+    var activeLanguage: AppLanguage = AppLanguage.ENGLISH
 
     private val _selectedCrop = MutableStateFlow("Tomato")
     val selectedCrop: StateFlow<String> = _selectedCrop.asStateFlow()
@@ -67,7 +71,7 @@ class CropDoctorViewModel(
                     _analysisState.value = CropAnalysisUiState.Idle
                 }
             } else {
-                _analysisState.value = CropAnalysisUiState.Error("Could not read selected image. Please try another photo.")
+                _analysisState.value = CropAnalysisUiState.Error(stringsFor(activeLanguage).imageReadError)
             }
         }
     }
@@ -85,7 +89,7 @@ class CropDoctorViewModel(
 
     fun analyzeSelectedCrop(language: AppLanguage) {
         val bitmap = _selectedBitmap.value ?: run {
-            _analysisState.value = CropAnalysisUiState.Error("Please capture or upload a crop photo first.")
+            _analysisState.value = CropAnalysisUiState.Error(stringsFor(language).selectPhotoFirstError)
             return
         }
         val crop = _selectedCrop.value
@@ -114,7 +118,7 @@ class CropDoctorViewModel(
             val bitmap = CropDoctorAiRepository.loadFromFilePath(pending.localImagePath)
             if (bitmap == null) {
                 firestoreRepo.removePendingAnalysis(pending.id)
-                _statusBanner.value = "Queued image file was removed from device."
+                _statusBanner.value = stringsFor(activeLanguage).queuedImageMissingError
                 return@launch
             }
             _selectedCrop.value = pending.cropName
@@ -158,7 +162,7 @@ class CropDoctorViewModel(
                     )
                 }.onFailure { err ->
                     _analysisState.value = CropAnalysisUiState.Error(
-                        err.localizedMessage ?: "Crop analysis failed. Please try again."
+                        err.localizedMessage ?: stringsFor(language).analysisFailedError
                     )
                 }
             } catch (e: CancellationException) {
@@ -166,7 +170,7 @@ class CropDoctorViewModel(
             } catch (e: Exception) {
                 Log.e(TAG, "Unexpected error during analysis", e)
                 _analysisState.value = CropAnalysisUiState.Error(
-                    e.localizedMessage ?: "Crop analysis failed."
+                    e.localizedMessage ?: stringsFor(language).analysisFailedError
                 )
             }
         }
@@ -179,9 +183,10 @@ class CropDoctorViewModel(
             val res = firestoreRepo.saveDiseaseReport(current.report)
             res.onSuccess {
                 _analysisState.value = current.copy(saved = true)
-                _statusBanner.value = "Saved to your crop history & offline cache."
+                _statusBanner.value = stringsFor(activeLanguage).reportSavedToast
             }.onFailure { err ->
-                _statusBanner.value = "Saved locally; cloud sync pending: ${err.localizedMessage ?: "Offline"}"
+                val strings = stringsFor(activeLanguage)
+                _statusBanner.value = "${strings.reportSavedOfflinePending}: ${err.localizedMessage ?: strings.offlineStatusLabel}"
                 _analysisState.value = current.copy(saved = true)
             }
         }

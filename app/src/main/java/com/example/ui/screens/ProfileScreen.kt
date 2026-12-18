@@ -56,6 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.core.localization.AppLanguage
 import com.example.core.localization.LocalAppStrings
+import com.example.core.localization.LocationLocalization
 import com.example.data.model.FarmerProfile
 
 @Composable
@@ -152,21 +153,41 @@ fun ProfileScreen(
 
                         HorizontalDivider()
 
-                        ProfileMetaRow("Location", listOfNotNull(
-                            profile.village.takeIf { it.isNotBlank() },
-                            profile.taluka.takeIf { it.isNotBlank() },
-                            profile.district,
-                            profile.state
-                        ).joinToString(", "))
-
+                        ProfileMetaRow(
+                            strings.locationMetaLabel,
+                            listOfNotNull(
+                                profile.village.takeIf { it.isNotBlank() },
+                                profile.taluka.takeIf { it.isNotBlank() },
+                                LocationLocalization.districtLabel(profile.district, selectedLanguage),
+                                LocationLocalization.stateLabel(profile.state, selectedLanguage)
+                            ).joinToString(", ")
+                        )
+                        ProfileMetaRow(
+                            strings.preferredLanguageLabel,
+                            selectedLanguage.nativeName
+                        )
+                        if (profile.mobileNumber.isNotBlank()) {
+                            ProfileMetaRow(strings.mobileNumberLabel.replace(" (१० अंकी)", "").replace(" (10 digits)", ""), profile.mobileNumber)
+                        }
+                        if (profile.email.isNotBlank()) {
+                            ProfileMetaRow(strings.emailLabel, profile.email)
+                        }
                         if (profile.primaryCrops.isNotEmpty()) {
-                            ProfileMetaRow("Crops", profile.primaryCrops.joinToString(", "))
+                            ProfileMetaRow(
+                                strings.cropsMetaLabel,
+                                profile.primaryCrops.joinToString(", ") {
+                                    LocationLocalization.cropLabel(it, selectedLanguage)
+                                }
+                            )
                         }
                         if (profile.landSize.isNotBlank()) {
-                            ProfileMetaRow("Land Size", profile.landSize)
+                            ProfileMetaRow(strings.landSizeMetaLabel, profile.landSize)
                         }
                         if (profile.farmerCategory.isNotBlank()) {
-                            ProfileMetaRow("Category", profile.farmerCategory)
+                            ProfileMetaRow(
+                                strings.categoryMetaLabel,
+                                LocationLocalization.farmerCategoryLabel(profile.farmerCategory, selectedLanguage)
+                            )
                         }
 
                         OutlinedButton(
@@ -249,11 +270,11 @@ fun ProfileScreen(
                             ) {
                                 Icon(Icons.Filled.Language, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                 Column {
-                                    Text(strings.changeLanguage, style = MaterialTheme.typography.titleSmall)
+                                    Text(strings.preferredLanguageLabel, style = MaterialTheme.typography.titleSmall)
                                     Text(selectedLanguage.nativeName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
-                            Text(selectedLanguage.englishName, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                            Text(strings.changeLanguage, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                         }
 
                         HorizontalDivider()
@@ -333,7 +354,7 @@ fun ProfileScreen(
                         ) {
                             Icon(Icons.Filled.Phone, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("Call Kisan Call Centre (1800-180-1551)")
+                            Text(strings.callKisanCallCentre)
                         }
                     }
                 }

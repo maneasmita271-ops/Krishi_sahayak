@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.core.localization.AppLanguage
 import com.example.core.localization.LocalAppStrings
+import com.example.core.localization.LocationLocalization
 import com.example.data.model.DiseaseSeverity
 
 @Composable
@@ -249,27 +250,25 @@ fun QuickActionTile(
 
 @Composable
 fun SeverityBadge(severityRaw: String) {
+    val strings = LocalAppStrings.current
     val severity = DiseaseSeverity.fromWire(severityRaw)
-    val (bg, fg, label) = when (severity) {
-        DiseaseSeverity.HIGH -> Triple(
+    val label = LocationLocalization.severityLabel(severity.wireValue, strings)
+    val (bg, fg) = when (severity) {
+        DiseaseSeverity.HIGH -> Pair(
             MaterialTheme.colorScheme.errorContainer,
-            MaterialTheme.colorScheme.error,
-            "HIGH"
+            MaterialTheme.colorScheme.error
         )
-        DiseaseSeverity.MEDIUM -> Triple(
+        DiseaseSeverity.MEDIUM -> Pair(
             MaterialTheme.colorScheme.tertiaryContainer,
-            MaterialTheme.colorScheme.onTertiaryContainer,
-            "MEDIUM"
+            MaterialTheme.colorScheme.onTertiaryContainer
         )
-        DiseaseSeverity.LOW -> Triple(
+        DiseaseSeverity.LOW -> Pair(
             MaterialTheme.colorScheme.secondaryContainer,
-            MaterialTheme.colorScheme.primary,
-            "LOW"
+            MaterialTheme.colorScheme.primary
         )
-        DiseaseSeverity.UNKNOWN -> Triple(
+        DiseaseSeverity.UNKNOWN -> Pair(
             MaterialTheme.colorScheme.surfaceVariant,
-            MaterialTheme.colorScheme.onSurfaceVariant,
-            "UNCERTAIN"
+            MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
     Surface(
@@ -350,7 +349,8 @@ fun KrushiDropdownField(
     options: List<String>,
     onSelected: (String) -> Unit,
     testTag: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    labelMapper: (String) -> String = { it }
 ) {
     var expanded by remember { mutableStateOf(false) }
     ExposedDropdownMenuBox(
@@ -359,7 +359,7 @@ fun KrushiDropdownField(
         modifier = modifier.fillMaxWidth()
     ) {
         OutlinedTextField(
-            value = selectedValue,
+            value = labelMapper(selectedValue),
             onValueChange = {},
             readOnly = true,
             label = { Text(label) },
@@ -376,7 +376,7 @@ fun KrushiDropdownField(
         ) {
             options.forEach { option ->
                 DropdownMenuItem(
-                    text = { Text(option) },
+                    text = { Text(labelMapper(option)) },
                     onClick = {
                         onSelected(option)
                         expanded = false

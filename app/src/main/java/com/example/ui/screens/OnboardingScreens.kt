@@ -69,6 +69,7 @@ import androidx.credentials.CredentialManager
 import com.example.R
 import com.example.core.localization.AppLanguage
 import com.example.core.localization.LocalAppStrings
+import com.example.core.localization.LocationLocalization
 import com.example.data.model.FarmerProfile
 import com.example.data.model.IndiaLocations
 import com.example.data.remote.onGoogleSignInClicked
@@ -460,7 +461,7 @@ fun FarmerRegistrationScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Text(
-                text = strings.registrationTitle,
+                text = if (initialProfile != null) strings.editProfileTitle else strings.registrationTitle,
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.primary
             )
@@ -518,7 +519,8 @@ fun FarmerRegistrationScreen(
                     selectedState = newState
                     selectedDistrict = (IndiaLocations.stateDistricts[newState] ?: listOf("Central District")).first()
                 },
-                testTag = "state_dropdown"
+                testTag = "state_dropdown",
+                labelMapper = { LocationLocalization.stateLabel(it, selectedLanguage) }
             )
 
             KrushiDropdownField(
@@ -526,7 +528,8 @@ fun FarmerRegistrationScreen(
                 selectedValue = selectedDistrict,
                 options = districtsForState,
                 onSelected = { selectedDistrict = it },
-                testTag = "district_dropdown"
+                testTag = "district_dropdown",
+                labelMapper = { LocationLocalization.districtLabel(it, selectedLanguage) }
             )
 
             Row(
@@ -572,7 +575,7 @@ fun FarmerRegistrationScreen(
                             if (chosen) selectedCrops.remove(crop)
                             else if (selectedCrops.size < 10) selectedCrops.add(crop)
                         },
-                        label = { Text(crop) }
+                        label = { Text(LocationLocalization.cropLabel(crop, selectedLanguage)) }
                     )
                 }
             }
@@ -593,7 +596,8 @@ fun FarmerRegistrationScreen(
                 selectedValue = farmerCategory,
                 options = IndiaLocations.farmerCategories,
                 onSelected = { farmerCategory = it },
-                testTag = "farmer_category_dropdown"
+                testTag = "farmer_category_dropdown",
+                labelMapper = { LocationLocalization.farmerCategoryLabel(it, selectedLanguage) }
             )
 
             Spacer(Modifier.height(4.dp))
@@ -615,7 +619,7 @@ fun FarmerRegistrationScreen(
                 Button(
                     onClick = {
                         if (fullName.isBlank()) {
-                            validationError = "Please enter your name to continue."
+                            validationError = strings.validationNameRequired
                             return@Button
                         }
                         validationError = null
@@ -652,7 +656,7 @@ fun FarmerRegistrationScreen(
                             strokeWidth = 2.dp
                         )
                     } else {
-                        Text(strings.saveProfileButton)
+                        Text(if (initialProfile != null) strings.saveChangesButton else strings.saveProfileButton)
                     }
                 }
             }

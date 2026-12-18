@@ -2,6 +2,8 @@ package com.example.data.model
 
 data class WeatherSummary(
     val locationLabel: String,
+    val state: String = "",
+    val district: String = "",
     val latitude: Double,
     val longitude: Double,
     val currentTempC: Double,
@@ -29,7 +31,8 @@ data class DailyForecast(
     val rainMm: Double,
     val rainProbabilityPercent: Int,
     val maxWindKmh: Double,
-    val conditionLabel: String
+    val conditionLabel: String,
+    val conditionCode: Int = 0
 )
 
 enum class AlertSeverity {

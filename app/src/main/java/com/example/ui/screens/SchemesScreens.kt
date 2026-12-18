@@ -58,16 +58,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.localization.AppLanguage
 import com.example.core.localization.LocalAppStrings
+import com.example.core.localization.LocationLocalization
 import com.example.data.model.GovernmentScheme
 import com.example.data.model.IndiaLocations
 import com.example.data.model.SchemeCategory
+import com.example.ui.components.ExpertDisclaimerCard
 import com.example.ui.components.InfoBulletSection
 import com.example.ui.components.KrushiDropdownField
 import com.example.ui.components.KrushiTopBar
 
 @Composable
 fun SchemesScreen(
+    selectedLanguage: AppLanguage,
     farmerState: String,
     schemes: List<GovernmentScheme>,
     savedSchemeIds: Set<String>,
@@ -76,20 +80,21 @@ fun SchemesScreen(
 ) {
     val strings = LocalAppStrings.current
     var searchQuery by remember { mutableStateOf("") }
-    var selectedStateFilter by remember(farmerState) { mutableStateOf(farmerState.ifBlank { strings.allStatesLabel }) }
+    var selectedStateFilter by remember(farmerState) { mutableStateOf(farmerState.ifBlank { "ALL_STATES" }) }
     var selectedCategory by remember { mutableStateOf<SchemeCategory?>(null) }
 
-    val stateOptions = remember(strings) {
-        listOf(strings.allStatesLabel, "All India") + IndiaLocations.allStates
+    val stateOptions = remember {
+        listOf("ALL_STATES", "All India") + IndiaLocations.allStates
     }
 
-    val filteredSchemes = remember(schemes, searchQuery, selectedStateFilter, selectedCategory, strings) {
+    val filteredSchemes = remember(schemes, searchQuery, selectedStateFilter, selectedCategory) {
         schemes.filter { scheme ->
             val matchesQuery = searchQuery.isBlank() ||
                 scheme.name.contains(searchQuery, ignoreCase = true) ||
                 scheme.description.contains(searchQuery, ignoreCase = true) ||
-                scheme.benefits.contains(searchQuery, ignoreCase = true)
-            val matchesState = selectedStateFilter == strings.allStatesLabel ||
+                scheme.benefits.contains(searchQuery, ignoreCase = true) ||
+                scheme.department.contains(searchQuery, ignoreCase = true)
+            val matchesState = selectedStateFilter == "ALL_STATES" ||
                 scheme.state.equals("All India", ignoreCase = true) ||
                 scheme.state.equals(selectedStateFilter, ignoreCase = true)
             val matchesCategory = selectedCategory == null || scheme.category == selectedCategory
@@ -137,7 +142,7 @@ fun SchemesScreen(
                                 color = MaterialTheme.colorScheme.primary
                             )
                             Text(
-                                text = "Official Central & State subsidies, insurance, and DBT support",
+                                text = strings.schemesSubtitle,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -166,7 +171,11 @@ fun SchemesScreen(
                     selectedValue = selectedStateFilter,
                     options = stateOptions,
                     onSelected = { selectedStateFilter = it },
-                    testTag = "schemes_state_filter"
+                    testTag = "schemes_state_filter",
+                    labelMapper = { key ->
+                        if (key == "ALL_STATES") strings.allStatesLabel
+                        else LocationLocalization.stateLabel(key, selectedLanguage)
+                    }
                 )
             }
 
@@ -183,7 +192,7 @@ fun SchemesScreen(
                         FilterChip(
                             selected = selectedCategory == cat,
                             onClick = { selectedCategory = if (selectedCategory == cat) null else cat },
-                            label = { Text(cat.label) }
+                            label = { Text(LocationLocalization.schemeCategoryLabel(cat, strings)) }
                         )
                     }
                 }
@@ -197,7 +206,7 @@ fun SchemesScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "No matching schemes found. Try selecting 'All States' or clearing filters.",
+                            text = strings.noSchemesFound,
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(16.dp)
                         )
@@ -231,7 +240,7 @@ fun SchemesScreen(
                                             shape = RoundedCornerShape(10.dp)
                                         ) {
                                             Text(
-                                                text = scheme.state,
+                                                text = LocationLocalization.stateLabel(scheme.state, selectedLanguage),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = MaterialTheme.colorScheme.primary,
                                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -242,7 +251,7 @@ fun SchemesScreen(
                                             shape = RoundedCornerShape(10.dp)
                                         ) {
                                             Text(
-                                                text = scheme.category.label,
+                                                text = LocationLocalization.schemeCategoryLabel(scheme.category, strings),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = MaterialTheme.colorScheme.onTertiaryContainer,
                                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -298,7 +307,7 @@ fun SchemeDetailScreen(
     val context = LocalContext.current
 
     Column(modifier = Modifier.fillMaxSize()) {
-        KrushiTopBar(title = scheme.category.label, onBack = onBack)
+        KrushiTopBar(title = strings.schemeDetailsTitle, onBack = onBack)
 
         Box(
             modifier = Modifier.fillMaxSize(),
@@ -311,6 +320,11 @@ fun SchemeDetailScreen(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                if (scheme.translationMissing) {
+                    item {
+                        ExpertDisclaimerCard(text = strings.missingTranslationNotice)
+                    }
+                }
                 item {
                     Card(
                         shape = MaterialTheme.shapes.large,
